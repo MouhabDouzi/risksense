@@ -1,0 +1,26 @@
+name: CI — RiskSense
+
+on: [push, pull_request]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v4
+        with: {python-version: "3.11"}
+      - run: pip install -r requirements.txt
+      - run: python -m pytest tests/ -v --tb=short
+      - name: Basel IV unit test
+        run: |
+          python -c "
+          import sys; sys.path.insert(0,'.')
+          from risksense.models.capital_calculator import BaselIVCalculator
+          c = BaselIVCalculator()
+          r = c.calculate_single('T1', 0.025, 0.45, 1_000_000)
+          assert r.rwa_irb > 0, 'RWA must be positive'
+          assert r.rwa_effective >= r.rwa_irb * 0.725, 'Floor must be applied'
+          le = c.check_large_exposure(3_000_000, 15_000_000, 'gsib')
+          assert le['limit_pct'] == 0.15, 'G-SIB limit must be 15%'
+          print('ALL TESTS PASS')
+          "

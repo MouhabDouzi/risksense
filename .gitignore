@@ -1,0 +1,8 @@
+﻿venv/
+__pycache__/
+*.pyc
+*.pyo
+artifacts/*.pkl
+.env
+data/processed/
+.streamlit/
